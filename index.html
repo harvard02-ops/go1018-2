@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2025勇闖台中哇熊勇</title>
+
+  <!-- Google 字體 -->
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { getFirestore, collection, getDocs, onSnapshot, doc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCHoHomNj3Bo916-acFRSp5NbVfmi2fDag",
+      authDomain: "gogo-63fac.firebaseapp.com",
+      projectId: "gogo-63fac",
+      storageBucket: "gogo-63fac.firebasestorage.app",
+      messagingSenderId: "747084839951",
+      appId: "1:747084839951:web:23e8172028c3e9b292b77a",
+      measurementId: "G-DQQH3SBTEJ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // --- 切換頁面 ---
+    window.showPage = function(page) {
+      document.getElementById("rankingPage").style.display = page === 'ranking' ? 'block' : 'none';
+      document.getElementById("adminPage").style.display = page === 'admin' ? 'block' : 'none';
+      document.getElementById("rulesPage").style.display = page === 'rules' ? 'block' : 'none';
+    }
+
+    // --- 排名頁 ---
+    const rankingList = document.getElementById("rankingList");
+    const groupsRef = collection(db, "groups");
+
+    onSnapshot(groupsRef, (snapshot) => {
+      const groups = [];
+      snapshot.forEach(doc => groups.push(doc.data()));
+      groups.sort((a, b) => b.score - a.score);
+      rankingList.innerHTML = "";
+      groups.forEach((g, i) => {
+        let medal = "";
+        let cardClass = "";
+        if (i === 0) { medal = "🥇"; cardClass = "gold"; }
+        else if (i === 1) { medal = "🥈"; cardClass = "silver"; }
+        else if (i === 2) { medal = "🥉"; cardClass = "bronze"; }
+
+        rankingList.innerHTML += `
+          <div class="group-card ${cardClass}" style="animation-delay:${i * 0.1}s;">
+            <div class="left">
+              <span class="rank">#${i + 1}</span>
+              <span class="medal">${medal}</span>
+            </div>
+            <div class="center">${g.name}</div>
+            <div class="score">${g.score} 分</div>
+          </div>`;
+      });
+    });
+
+    // --- 後台密碼檢查 ---
+    window.checkPassword = function() {
+      const pw = prompt("請輸入後台密碼：");
+      if (pw === "0857") {
+        showPage('admin');
+        loadAdminPanel();
+      } else {
+        alert("密碼錯誤！別想闖進來！");
+      }
+    }
+
+    // --- 後台載入 ---
+    async function loadAdminPanel() {
+      const container = document.getElementById("adminContainer");
+      const snapshot = await getDocs(groupsRef);
+      const groups = [];
+      snapshot.forEach(doc => groups.push({ id: doc.id, ...doc.data() }));
+
+      container.innerHTML = "";
+      groups.sort((a, b) => a.name.localeCompare(b.name));
+      groups.forEach(g => {
+        container.innerHTML += `
+          <div class="admin-row">
+            <input type="text" id="name-${g.id}" value="${g.name}" />
+            <input type="number" id="score-${g.id}" value="${g.score}" />
+            <button onclick="saveGroup('${g.id}')">💾 儲存</button>
+          </div>`;
+      });
+    }
+
+    window.saveGroup = async function(id) {
+      const name = document.getElementById(`name-${id}`).value;
+      const score = parseInt(document.getElementById(`score-${id}`).value);
+      await setDoc(doc(db, "groups", id), { name, score });
+      alert(`已更新：${name}`);
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Baloo 2', "Microsoft JhengHei", sans-serif;
+      background: linear-gradient(180deg, #ffe9ec, #fff7d1);
+      margin: 0;
+      padding: 0;
+      text-align: center;
+    }
+    h1 {
+      background: linear-gradient(90deg, #ff8fa3, #ffc1e3);
+      color: white;
+      padding: 20px;
+      border-radius: 0 0 30px 30px;
+      font-size: 2.4em;
+      letter-spacing: 3px;
+      box-shadow: 0 3px 10px rgba(255, 150, 170, 0.3);
+    }
+    nav {
+      background-color: #ffe6f0;
+      padding: 10px;
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      flex-wrap: wrap;
+    }
+    button {
+      background: linear-gradient(90deg, #ffb6c1, #ffc3a0);
+      border: none;
+      padding: 10px 25px;
+      border-radius: 25px;
+      font-size: 1.1em;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s ease;
+      color: #fff;
+      box-shadow: 0 3px 5px rgba(255,150,150,0.3);
+    }
+    button:hover {
+      transform: scale(1.1);
+      background: linear-gradient(90deg, #ffa6b0, #ffcb8e);
+    }
+
+    /* 排名卡片 */
+    #rankingList {
+      max-width: 550px;
+      margin: 20px auto;
+      padding: 20px;
+    }
+    .group-card {
+      background: white;
+      border-radius: 15px;
+      margin: 10px 0;
+      padding: 15px 25px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.3em;
+      box-shadow: 0 5px 12px rgba(0,0,0,0.1);
+      transform: translateY(20px);
+      opacity: 0;
+      animation: fadeInUp 0.6s forwards;
+    }
+    @keyframes fadeInUp {
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .group-card.gold {
+      border: 3px solid #ffd700;
+      background: linear-gradient(90deg, #fff9c4, #fff176);
+      box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+    }
+    .group-card.silver {
+      border: 3px solid #c0c0c0;
+      background: linear-gradient(90deg, #f0f0f0, #e0e0e0);
+    }
+    .group-card.bronze {
+      border: 3px solid #cd7f32;
+      background: linear-gradient(90deg, #ffe0b2, #ffcc80);
+    }
+    .rank { font-weight: 700; font-size: 1.5em; color: #ff7096; }
+    .score { font-weight: 700; color: #ff6f91; }
+    .medal { margin-left: 10px; font-size: 1.6em; }
+    .left { display: flex; align-items: center; }
+
+    /* 後台 */
+    #adminPage {
+      display: none;
+      padding: 20px;
+      animation: fadeIn 0.5s;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .admin-row {
+      background: #fff0f5;
+      margin: 10px auto;
+      padding: 10px;
+      border-radius: 10px;
+      max-width: 400px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    input {
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      padding: 5px 10px;
+    }
+
+    /* 遊戲規則頁 */
+    #rulesPage {
+      display: none;
+      padding: 20px;
+      animation: fadeIn 0.5s;
+    }
+    .rule-card {
+      background: #fff9fb;
+      border-left: 6px solid #ff99bb;
+      margin: 10px auto;
+      max-width: 550px;
+      padding: 15px;
+      border-radius: 12px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+      text-align: left;
+      font-size: 1.1em;
+      line-height: 1.6em;
+      animation: fadeInUp 0.5s;
+    }
+    .rule-card span {
+      font-weight: bold;
+      color: #ff6f91;
+      margin-right: 8px;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>2025勇闖台中哇熊勇</h1>
+
+  <nav>
+    <button onclick="showPage('ranking')">🏆 及時排名</button>
+    <button onclick="checkPassword()">🏫 後台管理</button>
+    <button onclick="showPage('rules')">📜 遊戲規則</button>
+  </nav>
+
+  <!-- 排名頁 -->
+  <div id="rankingPage">
+    <div id="rankingList"></div>
+  </div>
+
+  <!-- 後台頁 -->
+  <div id="adminPage">
+    <h2>老師後台管理</h2>
+    <div id="adminContainer"></div>
+  </div>
+
+  <!-- 規則頁 -->
+  <div id="rulesPage">
+    <h2>📜 遊戲規則</h2>
+    <div class="rule-card"><span>1.</span>請依照手冊內容完成任務。</div>
+    <div class="rule-card"><span>2.</span>拍到指定照片後，請傳給負責老師。</div>
+    <div class="rule-card"><span>3.</span>每完成一項任務加100分！第一名完成再加50分、第二名加30分、第三名加10分。</div>
+    <div class="rule-card"><span>4.</span>集合時間全員準時到達每組加20分！</div>
+    <div class="rule-card"><span>5.</span>主動回答問題、擔任自願示範者，該組加10分。</div>
+    <div class="rule-card"><span>6.</span>整組順利完成購票，加50分。能善用優惠方案，再加10分！</div>
+    <div class="rule-card"><span>7.</span>其他加分項目，由老師另外公布。</div>
+  </div>
+</body>
+</html>
